@@ -5,21 +5,26 @@
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#121212",
-  "theme_color": "#0066cc",
-  "orientation": "portrait-primary",
+  "theme_color": "#121212",
   "scope": "./",
   "icons": [
     {
-      "src": "icon-512.svg",
-      "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "src": "apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "icon-512.svg",
-      "sizes": "512x512",
+      "sizes": "192x192 512x512",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
     }
   ],
   "shortcuts": [
@@ -28,21 +33,21 @@
       "short_name": "Genesis",
       "description": "In the beginning...",
       "url": "./index.html?q=Genesis+1",
-      "icons": [{ "src": "icon-512.svg", "sizes": "192x192" }]
+      "icons": [{ "src": "icon-512.svg", "sizes": "192x192", "type": "image/svg+xml" }]
     },
     {
       "name": "John 3",
       "short_name": "John 3",
       "description": "For God so loved the world...",
       "url": "./index.html?q=John+3",
-      "icons": [{ "src": "icon-512.svg", "sizes": "192x192" }]
+      "icons": [{ "src": "icon-512.svg", "sizes": "192x192", "type": "image/svg+xml" }]
     },
     {
       "name": "Romans 3",
       "short_name": "Romans",
       "description": "For all have sinned...",
       "url": "./index.html?q=Romans+3",
-      "icons": [{ "src": "icon-512.svg", "sizes": "192x192" }]
+      "icons": [{ "src": "icon-512.svg", "sizes": "192x192", "type": "image/svg+xml" }]
     }
   ],
   "screenshots": [
