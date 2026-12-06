@@ -1,4 +1,4 @@
-const VERSION = '2.2026.1206.2244';
+const VERSION = '2.2026.1206.2327';
 const SHELL_CACHE = `esv-shell-v${VERSION}`;
 const PASSAGE_CACHE = `esv-passages-v${VERSION}`;
 const MAX_CACHED_PASSAGES = 20;
@@ -6,8 +6,8 @@ const MAX_CACHED_PASSAGES = 20;
 const APP_SHELL_ASSETS = [
     './',
     './index.html',
-    './styles.css',
-    './app.js',
+    `./styles.css?v=${VERSION}`,
+    `./app.js?v=${VERSION}`,
     './manifest.json',
     './icon-512.svg',
     './icon-maskable.svg',
@@ -17,7 +17,13 @@ const APP_SHELL_ASSETS = [
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(SHELL_CACHE)
-            .then((cache) => cache.addAll(APP_SHELL_ASSETS))
+            .then((cache) => Promise.all(
+                APP_SHELL_ASSETS.map((url) =>
+                    fetch(new Request(url, { cache: 'reload' })).then((res) => {
+                        if (res.ok) return cache.put(url, res);
+                    })
+                )
+            ))
             .then(() => self.skipWaiting())
     );
 });
@@ -48,7 +54,7 @@ async function handleNavigationRequest(event) {
     const cache = await caches.open(SHELL_CACHE);
     const cachedIndex = (await cache.match('./index.html')) || (await cache.match('./'));
 
-    const networkPromise = fetch(request)
+    const networkPromise = fetch(new Request('./index.html', { cache: 'no-cache' }))
         .then((response) => {
             if (response && response.ok) {
                 return cache.put('./index.html', response.clone()).then(() => response);
@@ -70,7 +76,7 @@ async function handleStaticAsset(event) {
     const { request } = event;
     const cache = await caches.open(SHELL_CACHE);
     const bypassCache = request.cache === 'reload' || request.cache === 'no-store';
-    const cached = await cache.match(request, { ignoreSearch: true });
+    const cached = await cache.match(request);
 
     const networkPromise = fetch(request)
         .then((response) => {

@@ -1,4 +1,4 @@
-const APP_VERSION = '2.2026.1206.2244';
+const APP_VERSION = '2.2026.1206.2327';
 
 // --- Safe localStorage Wrapper --- //
 const storage = {
@@ -13,14 +13,14 @@ const storage = {
         try {
             localStorage.setItem(key, String(value));
         } catch {
-            // Ignore storage errors in restricted/private webviews
+            // Ignore quota or security errors in restricted webviews
         }
     },
     remove(key) {
         try {
             localStorage.removeItem(key);
         } catch {
-            // Ignore storage errors in restricted/private webviews
+            // Ignore security errors in restricted webviews
         }
     }
 };
@@ -34,7 +34,7 @@ if ('serviceWorker' in navigator) {
     });
 }
 
-// --- Bible Metadata --- //
+// --- Bible Metadata & Common Abbreviations --- //
 const BIBLE_BOOKS = {
     "Genesis": 50, "Exodus": 40, "Leviticus": 27, "Numbers": 36, "Deuteronomy": 34,
     "Joshua": 24, "Judges": 21, "Ruth": 4, "1 Samuel": 31, "2 Samuel": 24,
@@ -54,10 +54,72 @@ const BIBLE_BOOKS = {
 
 const BOOK_NAMES = Object.keys(BIBLE_BOOKS);
 const BOOK_ALIASES = {
-    "psalm": "Psalms",
-    "song of songs": "Song of Solomon",
-    "canticles": "Song of Solomon",
-    "revelations": "Revelation"
+    "gen": "Genesis", "ge": "Genesis", "gn": "Genesis",
+    "ex": "Exodus", "exo": "Exodus", "exod": "Exodus",
+    "lev": "Leviticus", "lv": "Leviticus",
+    "num": "Numbers", "nm": "Numbers", "nb": "Numbers",
+    "deut": "Deuteronomy", "dt": "Deuteronomy", "deu": "Deuteronomy",
+    "josh": "Joshua", "jos": "Joshua",
+    "judg": "Judges", "jdg": "Judges",
+    "ru": "Ruth", "rth": "Ruth",
+    "1 sam": "1 Samuel", "1sa": "1 Samuel", "1sam": "1 Samuel",
+    "2 sam": "2 Samuel", "2sa": "2 Samuel", "2sam": "2 Samuel",
+    "1 kgs": "1 Kings", "1ki": "1 Kings", "1kgs": "1 Kings",
+    "2 kgs": "2 Kings", "2ki": "2 Kings", "2kgs": "2 Kings",
+    "1 chr": "1 Chronicles", "1ch": "1 Chronicles", "1chron": "1 Chronicles",
+    "2 chr": "2 Chronicles", "2ch": "2 Chronicles", "2chron": "2 Chronicles",
+    "ezr": "Ezra",
+    "neh": "Nehemiah", "ne": "Nehemiah",
+    "esth": "Esther", "est": "Esther",
+    "jb": "Job",
+    "psalm": "Psalms", "ps": "Psalms", "psa": "Psalms", "pss": "Psalms",
+    "prov": "Proverbs", "pr": "Proverbs", "prv": "Proverbs",
+    "eccl": "Ecclesiastes", "ecc": "Ecclesiastes", "qoh": "Ecclesiastes",
+    "song": "Song of Solomon", "song of songs": "Song of Solomon", "sos": "Song of Solomon", "canticles": "Song of Solomon",
+    "isa": "Isaiah", "is": "Isaiah",
+    "jer": "Jeremiah", "je": "Jeremiah",
+    "lam": "Lamentations", "la": "Lamentations",
+    "ezek": "Ezekiel", "eze": "Ezekiel", "ezk": "Ezekiel",
+    "dan": "Daniel", "da": "Daniel", "dn": "Daniel",
+    "hos": "Hosea", "ho": "Hosea",
+    "jl": "Joel",
+    "am": "Amos",
+    "obad": "Obadiah", "ob": "Obadiah",
+    "jon": "Jonah", "jnh": "Jonah",
+    "mic": "Micah", "mi": "Micah",
+    "nah": "Nahum", "na": "Nahum",
+    "hab": "Habakkuk", "hb": "Habakkuk",
+    "zeph": "Zephaniah", "zep": "Zephaniah",
+    "hag": "Haggai", "hg": "Haggai",
+    "zech": "Zechariah", "zec": "Zechariah",
+    "mal": "Malachi", "ml": "Malachi",
+    "matt": "Matthew", "mt": "Matthew", "mat": "Matthew",
+    "mk": "Mark", "mrk": "Mark",
+    "lk": "Luke", "luk": "Luke",
+    "jn": "John", "jhn": "John",
+    "ac": "Acts", "act": "Acts",
+    "rom": "Romans", "ro": "Romans", "rm": "Romans",
+    "1 cor": "1 Corinthians", "1co": "1 Corinthians", "1cor": "1 Corinthians",
+    "2 cor": "2 Corinthians", "2co": "2 Corinthians", "2cor": "2 Corinthians",
+    "gal": "Galatians", "ga": "Galatians",
+    "eph": "Ephesians",
+    "phil": "Philippians", "php": "Philippians",
+    "col": "Colossians",
+    "1 thess": "1 Thessalonians", "1th": "1 Thessalonians", "1thess": "1 Thessalonians",
+    "2 thess": "2 Thessalonians", "2th": "2 Thessalonians", "2thess": "2 Thessalonians",
+    "1 tim": "1 Timothy", "1ti": "1 Timothy", "1tim": "1 Timothy",
+    "2 tim": "2 Timothy", "2ti": "2 Timothy", "2tim": "2 Timothy",
+    "tit": "Titus",
+    "phlm": "Philemon", "phm": "Philemon",
+    "heb": "Hebrews",
+    "jas": "James", "jm": "James",
+    "1 pet": "1 Peter", "1pe": "1 Peter", "1pt": "1 Peter", "1pet": "1 Peter",
+    "2 pet": "2 Peter", "2pe": "2 Peter", "2pt": "2 Peter", "2pet": "2 Peter",
+    "1 jn": "1 John", "1jn": "1 John", "1john": "1 John",
+    "2 jn": "2 John", "2jn": "2 John", "2john": "2 John",
+    "3 jn": "3 John", "3jn": "3 John", "3john": "3 John",
+    "jud": "Jude",
+    "rev": "Revelation", "rv": "Revelation", "revelations": "Revelation"
 };
 
 const SEARCHABLE_BOOKS = [
@@ -72,7 +134,30 @@ const API_KEY = OBFUSCATED_KEY.replace(/[a-zA-Z]/g, (c) => {
     return String.fromCharCode(limit >= code ? code : code - 26);
 });
 
+const ESV_DEFAULT_PARAMS = {
+    'include-passage-references': 'false',
+    'include-verse-numbers': 'true',
+    'include-first-verse-numbers': 'false',
+    'include-footnotes': 'true',
+    'include-footnote-body': 'true',
+    'include-headings': 'true',
+    'include-short-copyright': 'true',
+    'include-copyright': 'false',
+    'include-line-formatting': 'true',
+    'include-chapter-numbers': 'true',
+    'include-subheadings': 'true',
+    'include-surrounding-chapters': 'false',
+    'include-audio-link': 'false',
+    'inline-styles': 'false',
+    'wrapping-div': 'false',
+    'include-book-titles': 'false'
+};
+
 const MAX_MEMORY_CACHE_ENTRIES = 50;
+const MAX_RECENT_PASSAGES = 6;
+const DEFAULT_AUTO_OPEN_MS = '1800000'; // 30 minutes
+const CACHED_PASSAGE_STORAGE_KEY = 'esv-cached-passage-v1';
+
 const passageMemoryCache = new Map();
 
 const THEME_COLORS = {
@@ -86,13 +171,14 @@ const MAX_FONT_SIZE = 40;
 const FONT_STEP = 2;
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Views
+    // Views & Header
     const readerView = document.getElementById('reader-view');
+    const readerHeader = document.getElementById('reader-header');
     const settingsView = document.getElementById('settings-view');
     const openSettingsBtn = document.getElementById('open-settings');
     const settingsBackBtn = document.getElementById('settings-back-btn');
 
-    // Reader Elements
+    // Reader Controls
     const contentDiv = document.getElementById('content');
     const toggleThemeBtn = document.getElementById('toggle-theme');
     const increaseFontBtn = document.getElementById('increase-font');
@@ -104,38 +190,80 @@ document.addEventListener('DOMContentLoaded', () => {
     const navToggle = document.getElementById('nav-toggle');
     const navToggleText = document.getElementById('nav-toggle-text');
     const navMenu = document.getElementById('nav-menu');
+    const otColumn = document.getElementById('ot-column');
+    const ntColumn = document.getElementById('nt-column');
+    const otBooksContainer = document.getElementById('ot-books');
+    const ntBooksContainer = document.getElementById('nt-books');
+    const quickJumpForm = document.getElementById('quick-jump-form');
+    const quickJumpInput = document.getElementById('quick-jump-input');
+    const quickJumpSubmit = document.getElementById('quick-jump-submit');
+    const recentPassagesContainer = document.getElementById('recent-passages');
+    const chapterFooter = document.getElementById('chapter-footer');
+    const footerPrevBtn = document.getElementById('footer-prev-btn');
+    const footerNextBtn = document.getElementById('footer-next-btn');
     const themeColorMeta = document.getElementById('theme-color-meta');
 
-    // Settings Page Elements
-    const themeStatusText = document.getElementById('theme-status-text');
+    // Settings Controls
     const themeSegmentBtns = document.querySelectorAll('.segment-btn[data-theme-mode]');
+    const systemSegmentBtn = document.querySelector('.segment-btn[data-theme-mode="system"]');
     const fontSizeValue = document.getElementById('font-size-value');
     const resetFontBtn = document.getElementById('reset-font-btn');
     const settingsDecreaseFontBtn = document.getElementById('settings-decrease-font');
     const settingsIncreaseFontBtn = document.getElementById('settings-increase-font');
     const fontSizeSlider = document.getElementById('font-size-slider');
-    const fontPreview = document.getElementById('font-preview');
     const settingsWakeLockToggle = document.getElementById('settings-wake-lock-toggle');
-    const wakeLockStatusText = document.getElementById('wake-lock-status-text');
+    const autoOpenSelect = document.getElementById('auto-open-select');
     const settingsVersionText = document.getElementById('settings-version-text');
     const checkUpdatesBtn = document.getElementById('check-updates-btn');
-    const updateStatusText = document.getElementById('update-status-text');
 
     let currentBook = 'John';
     let currentChapter = 1;
+    let currentIsPartial = false;
     let lastLoadedQuery = null;
     let activeFetchController = null;
+    let prefetchTimerId = null;
     let savedReaderScrollY = 0;
     let openedSettingsViaPush = false;
+
+    if ('scrollRestoration' in window.history) {
+        window.history.scrollRestoration = 'manual';
+    }
 
     const isSettingsOpen = () => !settingsView.hidden;
 
     const updateDocumentTitle = () => {
-        if (isSettingsOpen()) {
-            document.title = 'Settings – ESV Bible';
-        } else {
-            document.title = `${currentBook} ${currentChapter} – ESV Bible`;
-        }
+        document.title = isSettingsOpen()
+            ? 'Settings – ESV Bible'
+            : `${currentBook} ${currentChapter} – ESV Bible`;
+    };
+
+    // --- Activity Tracking & Auto-Open Picker Setting --- //
+    const savedAutoOpen = storage.get('esv-auto-open-ms');
+    if (savedAutoOpen !== null && Array.from(autoOpenSelect.options).some((o) => o.value === savedAutoOpen)) {
+        autoOpenSelect.value = savedAutoOpen;
+    } else {
+        autoOpenSelect.value = DEFAULT_AUTO_OPEN_MS;
+    }
+
+    autoOpenSelect.addEventListener('change', () => {
+        storage.set('esv-auto-open-ms', autoOpenSelect.value);
+    });
+
+    const recordActivity = () => {
+        storage.set('esv-last-active-at', Date.now());
+    };
+
+    const shouldAutoOpenPicker = ({ isExplicitDeepLink = false } = {}) => {
+        if (isSettingsOpen() || isExplicitDeepLink) return false;
+        const mode = storage.get('esv-auto-open-ms') ?? DEFAULT_AUTO_OPEN_MS;
+        if (mode === 'off') return false;
+
+        const thresholdMs = parseInt(mode, 10);
+        if (thresholdMs === 0) return true;
+
+        const lastActive = parseInt(storage.get('esv-last-active-at') || '0', 10);
+        if (!lastActive) return false;
+        return Date.now() - lastActive >= thresholdMs;
     };
 
     // --- Typography (Shared between Main Page & Settings Page) --- //
@@ -150,7 +278,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const cssSize = `${clamped}px`;
 
         contentDiv.style.fontSize = cssSize;
-        fontPreview.style.fontSize = cssSize;
         fontSizeValue.textContent = cssSize;
         fontSizeSlider.value = String(clamped);
 
@@ -160,7 +287,7 @@ document.addEventListener('DOMContentLoaded', () => {
         settingsDecreaseFontBtn.disabled = atMin;
         increaseFontBtn.disabled = atMax;
         settingsIncreaseFontBtn.disabled = atMax;
-        resetFontBtn.disabled = clamped === DEFAULT_FONT_SIZE;
+        resetFontBtn.hidden = clamped === DEFAULT_FONT_SIZE;
 
         if (persist) {
             storage.set('esv-fontSize', clamped);
@@ -194,19 +321,17 @@ document.addEventListener('DOMContentLoaded', () => {
             themeColorMeta.setAttribute('content', isDark ? THEME_COLORS.dark : THEME_COLORS.light);
         }
 
+        if (systemSegmentBtn) {
+            systemSegmentBtn.textContent = mode === 'system'
+                ? `System (${isDark ? 'Dark' : 'Light'})`
+                : 'System';
+        }
+
         themeSegmentBtns.forEach((btn) => {
             const active = btn.dataset.themeMode === mode;
             btn.classList.toggle('active', active);
             btn.setAttribute('aria-pressed', String(active));
         });
-
-        if (mode === 'system') {
-            themeStatusText.textContent = `Following system (${isDark ? 'Dark' : 'Light'} active)`;
-        } else if (mode === 'dark') {
-            themeStatusText.textContent = 'Dark mode active';
-        } else {
-            themeStatusText.textContent = 'Light mode active';
-        }
     };
 
     const setThemeMode = (mode) => {
@@ -248,14 +373,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!supportsWakeLock) {
             settingsWakeLockToggle.disabled = true;
             settingsWakeLockToggle.setAttribute('aria-checked', 'false');
-            wakeLockStatusText.textContent = 'Not supported on this browser';
             return;
         }
-
         settingsWakeLockToggle.setAttribute('aria-checked', String(keepAwakeEnabled));
-        wakeLockStatusText.textContent = keepAwakeEnabled
-            ? 'On — prevents screen from dimming or locking while open'
-            : 'Off — follows device screen timeout';
     };
 
     const requestWakeLock = async () => {
@@ -306,13 +426,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        document.addEventListener('visibilitychange', () => {
-            if (document.visibilityState === 'visible') {
-                requestWakeLock();
-            }
-        });
-
-        // Fallback acquisition on user interaction when mobile browsers require a gesture
         document.addEventListener('pointerdown', () => {
             if (keepAwakeEnabled && !wakeLockSentinel) {
                 requestWakeLock();
@@ -320,16 +433,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }, { passive: true });
     }
 
-    // --- App Version Reporting & Update Check --- //
-    settingsVersionText.textContent = `v${APP_VERSION}`;
+    // --- App Version Reporting & Atomic Update Check --- //
+    settingsVersionText.textContent = `v${APP_VERSION} UTC`;
 
     let isCheckingUpdate = false;
     checkUpdatesBtn.addEventListener('click', async () => {
         if (isCheckingUpdate) return;
         isCheckingUpdate = true;
         checkUpdatesBtn.disabled = true;
-        updateStatusText.hidden = false;
-        updateStatusText.textContent = 'Checking for updates...';
+        checkUpdatesBtn.textContent = 'Checking...';
 
         try {
             if ('serviceWorker' in navigator) {
@@ -337,12 +449,12 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (reg) await reg.update();
             }
 
-            const res = await fetch('./app.js', { cache: 'reload' });
+            const res = await fetch(`./index.html?_=${Date.now()}`, { cache: 'reload' });
             if (res.ok) {
-                const source = await res.text();
-                const match = source.match(/APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
+                const html = await res.text();
+                const match = html.match(/app\.js\?v=([^"'&>\s]+)/);
                 if (match && match[1] !== APP_VERSION) {
-                    updateStatusText.textContent = `Updating to v${match[1]}...`;
+                    checkUpdatesBtn.textContent = 'Updating...';
                     if ('caches' in window) {
                         const keys = await caches.keys();
                         await Promise.all(
@@ -353,34 +465,92 @@ document.addEventListener('DOMContentLoaded', () => {
                     return;
                 }
             }
-            updateStatusText.textContent = 'Up to date';
+            checkUpdatesBtn.textContent = 'Up to date ✓';
         } catch {
-            updateStatusText.textContent = 'Could not check for updates while offline';
+            checkUpdatesBtn.textContent = 'Offline';
         } finally {
-            checkUpdatesBtn.disabled = false;
-            isCheckingUpdate = false;
+            setTimeout(() => {
+                checkUpdatesBtn.textContent = 'Check Update';
+                checkUpdatesBtn.disabled = false;
+                isCheckingUpdate = false;
+            }, 1800);
         }
     });
 
-    // --- Two-Column Accordion Menu (Built Once with Event Delegation) --- //
+    // --- Recent Passages History --- //
+    const getRecentPassages = () => {
+        try {
+            const parsed = JSON.parse(storage.get('esv-recent-passages') || '[]');
+            return Array.isArray(parsed) ? parsed.filter((x) => typeof x === 'string') : [];
+        } catch {
+            return [];
+        }
+    };
+
+    const recordRecentPassage = (label) => {
+        if (!label) return;
+        const lower = label.toLowerCase();
+        const updated = [label, ...getRecentPassages().filter((p) => p.toLowerCase() !== lower)]
+            .slice(0, MAX_RECENT_PASSAGES);
+        storage.set('esv-recent-passages', JSON.stringify(updated));
+    };
+
+    const getCurrentDisplayLabel = () => (
+        currentIsPartial && lastLoadedQuery
+            ? lastLoadedQuery
+            : `${currentBook} ${currentChapter}`
+    );
+
+    const renderRecentPassages = () => {
+        const activeLabelLower = getCurrentDisplayLabel().toLowerCase();
+        const currentChapLower = `${currentBook} ${currentChapter}`.toLowerCase();
+        const others = getRecentPassages()
+            .filter((item) => {
+                const l = item.toLowerCase();
+                return l !== activeLabelLower && l !== currentChapLower;
+            })
+            .slice(0, 4);
+
+        if (others.length === 0) {
+            recentPassagesContainer.hidden = true;
+            recentPassagesContainer.replaceChildren();
+            return;
+        }
+
+        const labelSpan = document.createElement('span');
+        labelSpan.className = 'recent-label';
+        labelSpan.textContent = 'Recent';
+
+        const fragment = document.createDocumentFragment();
+        fragment.appendChild(labelSpan);
+
+        others.forEach((passage) => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'recent-chip';
+            chip.dataset.query = passage;
+            chip.textContent = passage;
+            fragment.appendChild(chip);
+        });
+
+        recentPassagesContainer.replaceChildren(fragment);
+        recentPassagesContainer.hidden = false;
+    };
+
+    recentPassagesContainer.addEventListener('click', (e) => {
+        const chip = e.target.closest('.recent-chip');
+        if (!chip) return;
+        e.stopPropagation();
+        setMenuOpen(false);
+        navigateTo(chip.dataset.query);
+    });
+
+    // --- Two-Column Independent-Scroll Menu & Quick-Jump Filter --- //
     const bookElementsByName = new Map();
 
     const initAccordionMenu = () => {
-        const columns = document.createElement('div');
-        columns.className = 'menu-columns';
-
-        const createColumn = (title) => {
-            const col = document.createElement('div');
-            col.className = 'menu-column';
-            const header = document.createElement('div');
-            header.className = 'column-header';
-            header.textContent = title;
-            col.appendChild(header);
-            return col;
-        };
-
-        const otColumn = createColumn('Old Testament');
-        const ntColumn = createColumn('New Testament');
+        const otFrag = document.createDocumentFragment();
+        const ntFrag = document.createDocumentFragment();
 
         BOOK_NAMES.forEach((book, index) => {
             const bookBtn = document.createElement('button');
@@ -391,27 +561,28 @@ document.addEventListener('DOMContentLoaded', () => {
             bookElementsByName.set(book, bookBtn);
 
             if (index < 39) {
-                otColumn.appendChild(bookBtn);
+                otFrag.appendChild(bookBtn);
             } else {
-                ntColumn.appendChild(bookBtn);
+                ntFrag.appendChild(bookBtn);
             }
         });
 
-        columns.append(otColumn, ntColumn);
-        navMenu.replaceChildren(columns);
+        otBooksContainer.replaceChildren(otFrag);
+        ntBooksContainer.replaceChildren(ntFrag);
     };
 
-    const showChapterGridForBook = (book, shouldScroll = true) => {
+    const showChapterGridForBook = (book, { shouldScroll = true, previewChapter = null } = {}) => {
         navMenu.querySelectorAll('.chapter-grid').forEach((el) => el.remove());
         navMenu.querySelectorAll('.book-item.active-book').forEach((el) => el.classList.remove('active-book'));
 
         const bookElement = bookElementsByName.get(book);
-        if (!bookElement) return;
+        if (!bookElement || bookElement.hidden) return;
         bookElement.classList.add('active-book');
 
         const grid = document.createElement('div');
         grid.className = 'chapter-grid';
         const maxChapters = BIBLE_BOOKS[book] || 1;
+        let previewBtn = null;
 
         for (let i = 1; i <= maxChapters; i++) {
             const chapBtn = document.createElement('button');
@@ -421,7 +592,10 @@ document.addEventListener('DOMContentLoaded', () => {
             chapBtn.dataset.chapter = String(i);
             chapBtn.textContent = String(i);
 
-            if (book === currentBook && i === currentChapter) {
+            if (previewChapter !== null && i === previewChapter) {
+                chapBtn.classList.add('preview-chapter');
+                previewBtn = chapBtn;
+            } else if (previewChapter === null && book === currentBook && i === currentChapter) {
                 chapBtn.classList.add('active-chapter');
             }
 
@@ -431,20 +605,158 @@ document.addEventListener('DOMContentLoaded', () => {
         bookElement.insertAdjacentElement('afterend', grid);
 
         if (shouldScroll) {
-            grid.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            const target = previewBtn || grid;
+            target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
     };
+
+    const parseQuickJumpInput = (rawValue) => {
+        const cleaned = String(rawValue || '').trim().replace(/\s+/g, ' ');
+        if (!cleaned) {
+            return { raw: '', bookPart: '', remainder: '', exactBook: null, matchedBooks: BOOK_NAMES };
+        }
+
+        // Split optional trailing chapter/verse part (e.g. "1 cor 13:4", "ps 46", "rom 8")
+        const refMatch = cleaned.match(/^([1-3]?\s*[a-zA-Z][a-zA-Z.\s]*?)(?:\s+(\d+.*))?$/);
+        const bookPart = (refMatch ? refMatch[1] : cleaned).replace(/\.$/, '').trim().toLowerCase();
+        const remainder = refMatch && refMatch[2] ? refMatch[2].trim() : '';
+
+        let exactBook = null;
+        for (const entry of SEARCHABLE_BOOKS) {
+            if (entry.match === bookPart) {
+                exactBook = entry.canonical;
+                break;
+            }
+        }
+
+        // Prefix matches first, then substring matches
+        const prefixMatches = BOOK_NAMES.filter((name) => {
+            const lower = name.toLowerCase();
+            const withoutNum = lower.replace(/^[1-3]\s+/, '');
+            return lower.startsWith(bookPart) || withoutNum.startsWith(bookPart);
+        });
+
+        let matchedBooks = prefixMatches;
+        if (matchedBooks.length === 0 && exactBook) {
+            matchedBooks = [exactBook];
+        } else if (matchedBooks.length === 0) {
+            matchedBooks = BOOK_NAMES.filter((name) => name.toLowerCase().includes(bookPart));
+        } else if (exactBook && !matchedBooks.includes(exactBook)) {
+            matchedBooks = [exactBook, ...matchedBooks];
+        }
+
+        return { raw: cleaned, bookPart, remainder, exactBook, matchedBooks };
+    };
+
+    const resetMenuFilter = () => {
+        quickJumpInput.value = '';
+        quickJumpSubmit.hidden = true;
+        navMenu.querySelectorAll('.empty-filter-msg').forEach((el) => el.remove());
+        bookElementsByName.forEach((btn) => {
+            btn.hidden = false;
+        });
+    };
+
+    const handleQuickJumpFilterChange = () => {
+        const parsed = parseQuickJumpInput(quickJumpInput.value);
+        navMenu.querySelectorAll('.empty-filter-msg').forEach((el) => el.remove());
+
+        if (!parsed.raw) {
+            quickJumpSubmit.hidden = true;
+            bookElementsByName.forEach((btn) => { btn.hidden = false; });
+            showChapterGridForBook(currentBook, { shouldScroll: false });
+            return;
+        }
+
+        const matchedSet = new Set(parsed.matchedBooks);
+        let otVisible = 0;
+        let ntVisible = 0;
+
+        BOOK_NAMES.forEach((book, idx) => {
+            const btn = bookElementsByName.get(book);
+            const visible = matchedSet.has(book);
+            btn.hidden = !visible;
+            if (visible) {
+                if (idx < 39) otVisible++;
+                else ntVisible++;
+            }
+        });
+
+        if (otVisible === 0) {
+            const msg = document.createElement('div');
+            msg.className = 'empty-filter-msg';
+            msg.textContent = 'No OT matches';
+            otBooksContainer.appendChild(msg);
+        }
+        if (ntVisible === 0) {
+            const msg = document.createElement('div');
+            msg.className = 'empty-filter-msg';
+            msg.textContent = 'No NT matches';
+            ntBooksContainer.appendChild(msg);
+        }
+
+        const primaryBook = parsed.exactBook || (parsed.matchedBooks.length === 1 ? parsed.matchedBooks[0] : null);
+        const chapMatch = parsed.remainder.match(/^(\d+)/);
+        const typedChap = chapMatch ? parseInt(chapMatch[1], 10) : null;
+
+        quickJumpSubmit.hidden = !(primaryBook || parsed.matchedBooks.length > 0);
+
+        if (primaryBook) {
+            const maxCh = BIBLE_BOOKS[primaryBook] || 1;
+            const validPreview = typedChap && typedChap >= 1 && typedChap <= maxCh ? typedChap : null;
+            showChapterGridForBook(primaryBook, { shouldScroll: true, previewChapter: validPreview });
+        } else {
+            navMenu.querySelectorAll('.chapter-grid').forEach((el) => el.remove());
+        }
+    };
+
+    quickJumpInput.addEventListener('input', handleQuickJumpFilterChange);
+
+    quickJumpForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const parsed = parseQuickJumpInput(quickJumpInput.value);
+        if (!parsed.raw) return;
+
+        const targetBook = parsed.exactBook || parsed.matchedBooks[0];
+        let targetQuery = parsed.raw;
+
+        if (targetBook) {
+            targetQuery = parsed.remainder
+                ? `${targetBook} ${parsed.remainder}`
+                : `${targetBook} 1`;
+        }
+
+        setMenuOpen(false);
+        navigateTo(targetQuery);
+    });
 
     const setMenuOpen = (isOpen) => {
         navMenu.classList.toggle('active', isOpen);
         navToggle.setAttribute('aria-expanded', String(isOpen));
 
         if (isOpen) {
-            showChapterGridForBook(currentBook, false);
+            readerHeader.classList.remove('header-hidden');
+            resetMenuFilter();
+            renderRecentPassages();
+            showChapterGridForBook(currentBook, { shouldScroll: false });
+
             requestAnimationFrame(() => {
+                const isOt = BOOK_NAMES.indexOf(currentBook) < 39;
+                if (isOt) {
+                    ntColumn.scrollTop = 0;
+                } else {
+                    otColumn.scrollTop = 0;
+                }
+
                 const activeEl = bookElementsByName.get(currentBook);
                 if (activeEl) activeEl.scrollIntoView({ block: 'center' });
+
+                if (window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+                    quickJumpInput.focus({ preventScroll: true });
+                }
             });
+        } else {
+            recordActivity();
         }
     };
 
@@ -461,7 +773,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const bookBtn = e.target.closest('.book-item');
         if (bookBtn) {
-            showChapterGridForBook(bookBtn.dataset.book, true);
+            const book = bookBtn.dataset.book;
+            if (BIBLE_BOOKS[book] === 1) {
+                setMenuOpen(false);
+                navigateTo(`${book} 1`);
+                return;
+            }
+            showChapterGridForBook(book, { shouldScroll: true });
         }
     });
 
@@ -476,9 +794,27 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
-    if ('scrollRestoration' in window.history) {
-        window.history.scrollRestoration = 'manual';
-    }
+    // --- Auto-Hiding Header on Scroll --- //
+    let lastScrollY = window.scrollY;
+    window.addEventListener('scroll', () => {
+        if (isSettingsOpen() || navMenu.classList.contains('active')) return;
+        const currentY = window.scrollY;
+        const delta = currentY - lastScrollY;
+
+        if (currentY <= 50) {
+            readerHeader.classList.remove('header-hidden');
+            lastScrollY = currentY;
+            return;
+        }
+
+        if (delta > 12) {
+            readerHeader.classList.add('header-hidden');
+            lastScrollY = currentY;
+        } else if (delta < -10) {
+            readerHeader.classList.remove('header-hidden');
+            lastScrollY = currentY;
+        }
+    }, { passive: true });
 
     // --- View Switching (Reader <-> Settings Page) --- //
     const showSettingsView = () => {
@@ -492,12 +828,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const showReaderView = (restoreScroll = false) => {
         settingsView.hidden = true;
         readerView.hidden = false;
+        readerHeader.classList.remove('header-hidden');
         updateDocumentTitle();
         if (restoreScroll) {
             const targetY = savedReaderScrollY;
             window.scrollTo({ top: targetY, behavior: 'instant' });
             requestAnimationFrame(() => {
                 window.scrollTo({ top: targetY, behavior: 'instant' });
+                lastScrollY = targetY;
             });
         }
     };
@@ -526,6 +864,26 @@ document.addEventListener('DOMContentLoaded', () => {
     settingsBackBtn.addEventListener('click', closeSettingsPage);
 
     // --- Navigation & Query Parsing --- //
+    const getPrevChapterRef = (book, chapter) => {
+        if (chapter > 1) return `${book} ${chapter - 1}`;
+        const idx = BOOK_NAMES.indexOf(book);
+        if (idx > 0) {
+            const prevBook = BOOK_NAMES[idx - 1];
+            return `${prevBook} ${BIBLE_BOOKS[prevBook]}`;
+        }
+        return null;
+    };
+
+    const getNextChapterRef = (book, chapter) => {
+        const maxChap = BIBLE_BOOKS[book] || 1;
+        if (chapter < maxChap) return `${book} ${chapter + 1}`;
+        const idx = BOOK_NAMES.indexOf(book);
+        if (idx >= 0 && idx < BOOK_NAMES.length - 1) {
+            return `${BOOK_NAMES[idx + 1]} 1`;
+        }
+        return null;
+    };
+
     const parseQueryToState = (query) => {
         const normalized = String(query || '').trim().replace(/\s+/g, ' ');
         const lower = normalized.toLowerCase();
@@ -586,6 +944,25 @@ document.addEventListener('DOMContentLoaded', () => {
         return { book, chapter, isPartial };
     };
 
+    const syncChapterFooter = () => {
+        const prevRef = getPrevChapterRef(currentBook, currentChapter);
+        const nextRef = getNextChapterRef(currentBook, currentChapter);
+
+        footerPrevBtn.hidden = !prevRef;
+        if (prevRef) {
+            footerPrevBtn.textContent = `‹ ${prevRef}`;
+            footerPrevBtn.dataset.query = prevRef;
+        }
+
+        footerNextBtn.hidden = !nextRef;
+        if (nextRef) {
+            footerNextBtn.textContent = `${nextRef} ›`;
+            footerNextBtn.dataset.query = nextRef;
+        }
+
+        chapterFooter.hidden = !prevRef && !nextRef;
+    };
+
     const syncUIToState = (parsedInfo) => {
         if (parsedInfo && parsedInfo.book) {
             currentBook = parsedInfo.book;
@@ -594,49 +971,29 @@ document.addEventListener('DOMContentLoaded', () => {
             updateDocumentTitle();
         }
 
-        fullChapterContainer.hidden = !(parsedInfo && parsedInfo.isPartial);
+        currentIsPartial = Boolean(parsedInfo && parsedInfo.isPartial);
+        fullChapterContainer.hidden = !currentIsPartial;
 
-        const isFirst = currentBook === BOOK_NAMES[0] && currentChapter === 1;
-        const isLast = currentBook === BOOK_NAMES[BOOK_NAMES.length - 1] && currentChapter === BIBLE_BOOKS[currentBook];
+        const prevRef = getPrevChapterRef(currentBook, currentChapter);
+        const nextRef = getNextChapterRef(currentBook, currentChapter);
 
-        prevBtn.disabled = isFirst;
-        nextBtn.disabled = isLast;
+        prevBtn.disabled = !prevRef;
+        nextBtn.disabled = !nextRef;
     };
 
     const goToPrevChapter = () => {
-        let newChapter = currentChapter - 1;
-        let newBook = currentBook;
-
-        if (newChapter < 1) {
-            const bookIndex = BOOK_NAMES.indexOf(currentBook);
-            if (bookIndex > 0) {
-                newBook = BOOK_NAMES[bookIndex - 1];
-                newChapter = BIBLE_BOOKS[newBook];
-            } else {
-                return;
-            }
-        }
-        navigateTo(`${newBook} ${newChapter}`);
+        const prevRef = getPrevChapterRef(currentBook, currentChapter);
+        if (prevRef) navigateTo(prevRef);
     };
 
     const goToNextChapter = () => {
-        let newChapter = currentChapter + 1;
-        let newBook = currentBook;
-        const maxChapter = BIBLE_BOOKS[currentBook];
-
-        if (newChapter > maxChapter) {
-            const bookIndex = BOOK_NAMES.indexOf(currentBook);
-            if (bookIndex < BOOK_NAMES.length - 1) {
-                newBook = BOOK_NAMES[bookIndex + 1];
-                newChapter = 1;
-            } else {
-                return;
-            }
-        }
-        navigateTo(`${newBook} ${newChapter}`);
+        const nextRef = getNextChapterRef(currentBook, currentChapter);
+        if (nextRef) navigateTo(nextRef);
     };
 
     const navigateTo = (query) => {
+        recordActivity();
+        readerHeader.classList.remove('header-hidden');
         const url = new URL(window.location);
         url.searchParams.delete('settings');
         url.searchParams.set('q', query);
@@ -644,12 +1001,15 @@ document.addEventListener('DOMContentLoaded', () => {
         fetchESV(query, { scrollToTop: true });
     };
 
-    fullChapterBtn.addEventListener('click', () => {
-        navigateTo(`${currentBook} ${currentChapter}`);
-    });
-
+    fullChapterBtn.addEventListener('click', () => navigateTo(`${currentBook} ${currentChapter}`));
     prevBtn.addEventListener('click', goToPrevChapter);
     nextBtn.addEventListener('click', goToNextChapter);
+    footerPrevBtn.addEventListener('click', () => {
+        if (footerPrevBtn.dataset.query) navigateTo(footerPrevBtn.dataset.query);
+    });
+    footerNextBtn.addEventListener('click', () => {
+        if (footerNextBtn.dataset.query) navigateTo(footerNextBtn.dataset.query);
+    });
 
     document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
@@ -686,15 +1046,30 @@ document.addEventListener('DOMContentLoaded', () => {
             showSettingsView();
         } else {
             openedSettingsViaPush = false;
-            const samePassage = lastLoadedQuery === query;
-            showReaderView(samePassage);
+            const samePassage = lastLoadedQuery && lastLoadedQuery.toLowerCase() === query.trim().toLowerCase();
+            showReaderView(Boolean(samePassage));
             if (!samePassage) {
                 fetchESV(query, { scrollToTop: false });
             }
         }
     });
 
-    // --- Passage Rendering & Footnote Links --- //
+    // Re-check Wake Lock and Inactivity Auto-Open on App Resume
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') {
+            recordActivity();
+            return;
+        }
+        if (document.visibilityState === 'visible') {
+            requestWakeLock();
+            if (shouldAutoOpenPicker()) {
+                setMenuOpen(true);
+            }
+            recordActivity();
+        }
+    });
+
+    // --- Passage Rendering, Footnotes & Instant Startup HTML Cache --- //
     const enhancePassageLinks = () => {
         contentDiv.querySelectorAll('a.fn[title]').forEach((anchor) => {
             const rawTitle = anchor.getAttribute('title') || '';
@@ -731,42 +1106,6 @@ document.addEventListener('DOMContentLoaded', () => {
         highlightContainer.classList.add('footnote-highlight');
     });
 
-    const renderPassageData = (data, originalQuery, scrollToTop) => {
-        const authoritativeState = parseApiMetadata(data);
-        if (authoritativeState) {
-            syncUIToState(authoritativeState);
-        }
-
-        if (Array.isArray(data.passages) && data.passages.length > 0) {
-            contentDiv.innerHTML = data.passages.join('<br>');
-            enhancePassageLinks();
-            lastLoadedQuery = originalQuery;
-            storage.set('esv-last-passage', originalQuery);
-        } else {
-            const p = document.createElement('p');
-            p.textContent = 'No passage found for the given query.';
-            contentDiv.replaceChildren(p);
-        }
-
-        contentDiv.style.opacity = '1';
-        if (scrollToTop && !isSettingsOpen()) {
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-    };
-
-    const renderFetchError = (message) => {
-        const errorBox = document.createElement('div');
-        errorBox.className = 'error-msg';
-
-        const heading = document.createElement('strong');
-        heading.textContent = 'Failed to fetch passage:';
-
-        errorBox.append(heading, document.createElement('br'), document.createTextNode(message));
-        contentDiv.replaceChildren(errorBox);
-        contentDiv.style.opacity = '1';
-    };
-
-    // --- API Fetching with AbortController & Memory Cache --- //
     const buildApiQuery = (query, parsed) => {
         if (parsed.book && BIBLE_BOOKS[parsed.book] === 1 && !parsed.isPartial) {
             return parsed.book;
@@ -784,10 +1123,136 @@ document.addEventListener('DOMContentLoaded', () => {
         passageMemoryCache.set(cacheKey, data);
     };
 
-    async function fetchESV(query, { scrollToTop = true } = {}) {
+    // Idle Prefetch of Adjacent Chapters (Next + Prev) for 0ms Page Turns
+    const prefetchPassageSilently = async (chapterRef) => {
+        if (!chapterRef) return;
+        const parsed = parseQueryToState(chapterRef);
+        const apiQuery = buildApiQuery(chapterRef, parsed);
+        const cacheKey = apiQuery.toLowerCase();
+        if (passageMemoryCache.has(cacheKey)) return;
+
+        try {
+            const apiParams = new URLSearchParams({ q: apiQuery, ...ESV_DEFAULT_PARAMS });
+            const res = await fetch(`https://api.esv.org/v3/passage/html/?${apiParams}`, {
+                method: 'GET',
+                headers: { 'Authorization': `Token ${API_KEY}` }
+            });
+            if (!res.ok) return;
+            const data = await res.json();
+            if (Array.isArray(data.passages) && data.passages.length > 0) {
+                rememberPassageInCache(cacheKey, data);
+            }
+        } catch {
+            // Silent background prefetch
+        }
+    };
+
+    const scheduleAdjacentPrefetch = () => {
+        if (prefetchTimerId !== null) {
+            clearTimeout(prefetchTimerId);
+        }
+        const nextRef = getNextChapterRef(currentBook, currentChapter);
+        const prevRef = getPrevChapterRef(currentBook, currentChapter);
+
+        prefetchTimerId = setTimeout(() => {
+            const run = () => {
+                prefetchPassageSilently(nextRef);
+                prefetchPassageSilently(prevRef);
+            };
+            if ('requestIdleCallback' in window) {
+                window.requestIdleCallback(run, { timeout: 2000 });
+            } else {
+                run();
+            }
+        }, 500);
+    };
+
+    const renderPassageData = (data, originalQuery, scrollToTop) => {
+        const authoritativeState = parseApiMetadata(data);
+        if (authoritativeState) {
+            syncUIToState(authoritativeState);
+        }
+
+        if (Array.isArray(data.passages) && data.passages.length > 0) {
+            const html = data.passages.join('<br>');
+            contentDiv.innerHTML = html;
+            enhancePassageLinks();
+
+            const canonicalLabel = currentIsPartial
+                ? (data.canonical || originalQuery)
+                : `${currentBook} ${currentChapter}`;
+
+            lastLoadedQuery = originalQuery;
+            storage.set('esv-last-passage', originalQuery);
+            storage.set(CACHED_PASSAGE_STORAGE_KEY, JSON.stringify({
+                query: originalQuery,
+                book: currentBook,
+                chapter: currentChapter,
+                isPartial: currentIsPartial,
+                html
+            }));
+            recordRecentPassage(canonicalLabel);
+            syncChapterFooter();
+            scheduleAdjacentPrefetch();
+        } else {
+            const p = document.createElement('p');
+            p.textContent = 'No passage found for the given query.';
+            contentDiv.replaceChildren(p);
+            chapterFooter.hidden = true;
+        }
+
+        contentDiv.style.opacity = '1';
+        if (scrollToTop && !isSettingsOpen()) {
+            readerHeader.classList.remove('header-hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            lastScrollY = 0;
+        }
+    };
+
+    const tryInstantCachedRestore = (query) => {
+        try {
+            const raw = storage.get(CACHED_PASSAGE_STORAGE_KEY);
+            if (!raw) return false;
+            const saved = JSON.parse(raw);
+            if (!saved || !saved.html || !saved.query) return false;
+            if (saved.query.trim().toLowerCase() !== query.trim().toLowerCase()) return false;
+
+            syncUIToState({
+                book: saved.book,
+                chapter: saved.chapter,
+                isPartial: Boolean(saved.isPartial)
+            });
+            contentDiv.innerHTML = saved.html;
+            enhancePassageLinks();
+            contentDiv.style.opacity = '1';
+            lastLoadedQuery = query;
+            syncChapterFooter();
+            scheduleAdjacentPrefetch();
+            return true;
+        } catch {
+            return false;
+        }
+    };
+
+    const renderFetchError = (message) => {
+        const errorBox = document.createElement('div');
+        errorBox.className = 'error-msg';
+
+        const heading = document.createElement('strong');
+        heading.textContent = 'Failed to fetch passage:';
+
+        errorBox.append(heading, document.createElement('br'), document.createTextNode(message));
+        contentDiv.replaceChildren(errorBox);
+        chapterFooter.hidden = true;
+        contentDiv.style.opacity = '1';
+    };
+
+    async function fetchESV(query, { scrollToTop = true, silentRefresh = false } = {}) {
         const cleanQuery = String(query || 'John 1').trim() || 'John 1';
         const optimisticState = parseQueryToState(cleanQuery);
-        syncUIToState(optimisticState);
+        if (!silentRefresh) {
+            syncUIToState(optimisticState);
+        }
 
         const apiQuery = buildApiQuery(cleanQuery, optimisticState);
         const cacheKey = apiQuery.toLowerCase();
@@ -805,35 +1270,18 @@ document.addEventListener('DOMContentLoaded', () => {
         const controller = new AbortController();
         activeFetchController = controller;
 
-        contentDiv.innerHTML = '<em>Loading...</em>';
-        contentDiv.style.opacity = '0.5';
+        if (!silentRefresh) {
+            if (!contentDiv.hasChildNodes()) {
+                contentDiv.innerHTML = '<em>Loading...</em>';
+            }
+            contentDiv.style.opacity = '0.5';
+        }
 
         try {
-            const apiParams = new URLSearchParams({
-                'q': apiQuery,
-                'include-passage-references': 'false',
-                'include-verse-numbers': 'true',
-                'include-first-verse-numbers': 'false',
-                'include-footnotes': 'true',
-                'include-footnote-body': 'true',
-                'include-headings': 'true',
-                'include-short-copyright': 'true',
-                'include-copyright': 'false',
-                'include-line-formatting': 'true',
-                'include-chapter-numbers': 'true',
-                'include-subheadings': 'true',
-                'include-surrounding-chapters': 'false',
-                'include-audio-link': 'false',
-                'inline-styles': 'false',
-                'wrapping-div': 'false',
-                'include-book-titles': 'false'
-            });
-
+            const apiParams = new URLSearchParams({ q: apiQuery, ...ESV_DEFAULT_PARAMS });
             const response = await fetch(`https://api.esv.org/v3/passage/html/?${apiParams}`, {
                 method: 'GET',
-                headers: {
-                    'Authorization': `Token ${API_KEY}`
-                },
+                headers: { 'Authorization': `Token ${API_KEY}` },
                 signal: controller.signal
             });
 
@@ -846,10 +1294,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
             if (Array.isArray(data.passages) && data.passages.length > 0) {
                 rememberPassageInCache(cacheKey, data);
+                if (!silentRefresh) {
+                    renderPassageData(data, cleanQuery, scrollToTop);
+                }
+            } else if (!silentRefresh) {
+                renderPassageData(data, cleanQuery, scrollToTop);
             }
-            renderPassageData(data, cleanQuery, scrollToTop);
         } catch (error) {
-            if (error.name === 'AbortError') return;
+            if (error.name === 'AbortError' || silentRefresh) return;
             renderFetchError(error.message || 'Network request failed.');
         } finally {
             if (activeFetchController === controller) {
@@ -858,11 +1310,16 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // --- Initial Load --- //
+    // --- Cold Startup Sequence --- //
     const urlParams = new URLSearchParams(window.location.search);
     const urlQuery = urlParams.get('q');
     const savedQuery = storage.get('esv-last-passage');
     const initialQuery = urlQuery || savedQuery || 'John 1';
+
+    const isExplicitDeepLink = Boolean(
+        urlQuery &&
+        (!savedQuery || urlQuery.trim().toLowerCase() !== savedQuery.trim().toLowerCase())
+    );
 
     if (!urlQuery && savedQuery) {
         const url = new URL(window.location);
@@ -874,7 +1331,20 @@ document.addEventListener('DOMContentLoaded', () => {
         showSettingsView();
     }
 
-    fetchESV(initialQuery, { scrollToTop: false });
+    // 1. Paint synchronously in < 5ms if cached HTML matches initial query
+    const restoredSynchronously = tryInstantCachedRestore(initialQuery);
+    if (restoredSynchronously) {
+        // Warm memory cache quietly without touching DOM or flashing
+        fetchESV(initialQuery, { scrollToTop: false, silentRefresh: true });
+    } else {
+        fetchESV(initialQuery, { scrollToTop: false });
+    }
+
+    // 2. Auto-open passage picker if returning after inactivity threshold
+    if (shouldAutoOpenPicker({ isExplicitDeepLink })) {
+        setMenuOpen(true);
+    }
+    recordActivity();
 
     // --- PWA Install Banner --- //
     let deferredPrompt = null;
@@ -884,6 +1354,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const closeBannerBtn = document.getElementById('close-banner-btn');
 
     const isStandalone =
+        window.matchMedia('(display-mode: fullscreen)').matches ||
         window.matchMedia('(display-mode: standalone)').matches ||
         window.navigator.standalone === true;
 
