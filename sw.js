@@ -1,4 +1,4 @@
-const VERSION = '2.0.0';
+const VERSION = '2.2026.1206.2244';
 const SHELL_CACHE = `esv-shell-v${VERSION}`;
 const PASSAGE_CACHE = `esv-passages-v${VERSION}`;
 const MAX_CACHED_PASSAGES = 20;

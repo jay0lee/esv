@@ -1,4 +1,4 @@
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.2026.1206.2244';
 
 // --- Safe localStorage Wrapper --- //
 const storage = {
@@ -12,6 +12,13 @@ const storage = {
     set(key, value) {
         try {
             localStorage.setItem(key, String(value));
+        } catch {
+            // Ignore storage errors in restricted/private webviews
+        }
+    },
+    remove(key) {
+        try {
+            localStorage.removeItem(key);
         } catch {
             // Ignore storage errors in restricted/private webviews
         }
@@ -73,10 +80,20 @@ const THEME_COLORS = {
     dark: '#121212'
 };
 
+const DEFAULT_FONT_SIZE = 18;
+const MIN_FONT_SIZE = 12;
+const MAX_FONT_SIZE = 40;
+const FONT_STEP = 2;
+
 document.addEventListener('DOMContentLoaded', () => {
+    // Views
+    const readerView = document.getElementById('reader-view');
+    const settingsView = document.getElementById('settings-view');
+    const openSettingsBtn = document.getElementById('open-settings');
+    const settingsBackBtn = document.getElementById('settings-back-btn');
+
+    // Reader Elements
     const contentDiv = document.getElementById('content');
-    const versionBadge = document.getElementById('app-version');
-    const wakeLockBtn = document.getElementById('toggle-wake-lock');
     const toggleThemeBtn = document.getElementById('toggle-theme');
     const increaseFontBtn = document.getElementById('increase-font');
     const decreaseFontBtn = document.getElementById('decrease-font');
@@ -89,73 +106,137 @@ document.addEventListener('DOMContentLoaded', () => {
     const navMenu = document.getElementById('nav-menu');
     const themeColorMeta = document.getElementById('theme-color-meta');
 
+    // Settings Page Elements
+    const themeStatusText = document.getElementById('theme-status-text');
+    const themeSegmentBtns = document.querySelectorAll('.segment-btn[data-theme-mode]');
+    const fontSizeValue = document.getElementById('font-size-value');
+    const resetFontBtn = document.getElementById('reset-font-btn');
+    const settingsDecreaseFontBtn = document.getElementById('settings-decrease-font');
+    const settingsIncreaseFontBtn = document.getElementById('settings-increase-font');
+    const fontSizeSlider = document.getElementById('font-size-slider');
+    const fontPreview = document.getElementById('font-preview');
+    const settingsWakeLockToggle = document.getElementById('settings-wake-lock-toggle');
+    const wakeLockStatusText = document.getElementById('wake-lock-status-text');
+    const settingsVersionText = document.getElementById('settings-version-text');
+    const checkUpdatesBtn = document.getElementById('check-updates-btn');
+    const updateStatusText = document.getElementById('update-status-text');
+
     let currentBook = 'John';
     let currentChapter = 1;
+    let lastLoadedQuery = null;
     let activeFetchController = null;
+    let savedReaderScrollY = 0;
+    let openedSettingsViaPush = false;
 
-    // --- App Version Reporting & Update Check --- //
-    if (versionBadge) {
-        versionBadge.textContent = `v${APP_VERSION}`;
-        versionBadge.setAttribute('aria-label', `App version v${APP_VERSION}, tap to check for updates`);
+    const isSettingsOpen = () => !settingsView.hidden;
 
-        let isCheckingUpdate = false;
-        versionBadge.addEventListener('click', async () => {
-            if (isCheckingUpdate) return;
-            isCheckingUpdate = true;
-            versionBadge.textContent = 'Checking...';
+    const updateDocumentTitle = () => {
+        if (isSettingsOpen()) {
+            document.title = 'Settings – ESV Bible';
+        } else {
+            document.title = `${currentBook} ${currentChapter} – ESV Bible`;
+        }
+    };
 
-            try {
-                if ('serviceWorker' in navigator) {
-                    const reg = await navigator.serviceWorker.getRegistration();
-                    if (reg) await reg.update();
-                }
+    // --- Typography (Shared between Main Page & Settings Page) --- //
+    const savedSize = parseInt(storage.get('esv-fontSize') || '', 10);
+    let currentFontSize = Number.isFinite(savedSize)
+        ? Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, savedSize))
+        : DEFAULT_FONT_SIZE;
 
-                const res = await fetch('./app.js', { cache: 'reload' });
-                if (res.ok) {
-                    const source = await res.text();
-                    const match = source.match(/APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
-                    if (match && match[1] !== APP_VERSION) {
-                        if ('caches' in window) {
-                            const keys = await caches.keys();
-                            await Promise.all(
-                                keys.filter((k) => k.startsWith('esv-shell-')).map((k) => caches.delete(k))
-                            );
-                        }
-                        window.location.reload();
-                        return;
-                    }
-                }
-                versionBadge.textContent = `v${APP_VERSION} ✓`;
-            } catch {
-                versionBadge.textContent = `v${APP_VERSION}`;
-            } finally {
-                setTimeout(() => {
-                    versionBadge.textContent = `v${APP_VERSION}`;
-                    isCheckingUpdate = false;
-                }, 1500);
+    const applyFontSize = (size, persist = true) => {
+        const clamped = Math.min(MAX_FONT_SIZE, Math.max(MIN_FONT_SIZE, Math.round(size / 2) * 2));
+        currentFontSize = clamped;
+        const cssSize = `${clamped}px`;
+
+        contentDiv.style.fontSize = cssSize;
+        fontPreview.style.fontSize = cssSize;
+        fontSizeValue.textContent = cssSize;
+        fontSizeSlider.value = String(clamped);
+
+        const atMin = clamped <= MIN_FONT_SIZE;
+        const atMax = clamped >= MAX_FONT_SIZE;
+        decreaseFontBtn.disabled = atMin;
+        settingsDecreaseFontBtn.disabled = atMin;
+        increaseFontBtn.disabled = atMax;
+        settingsIncreaseFontBtn.disabled = atMax;
+        resetFontBtn.disabled = clamped === DEFAULT_FONT_SIZE;
+
+        if (persist) {
+            storage.set('esv-fontSize', clamped);
+        }
+    };
+
+    applyFontSize(currentFontSize, false);
+
+    increaseFontBtn.addEventListener('click', () => applyFontSize(currentFontSize + FONT_STEP));
+    decreaseFontBtn.addEventListener('click', () => applyFontSize(currentFontSize - FONT_STEP));
+    settingsIncreaseFontBtn.addEventListener('click', () => applyFontSize(currentFontSize + FONT_STEP));
+    settingsDecreaseFontBtn.addEventListener('click', () => applyFontSize(currentFontSize - FONT_STEP));
+    fontSizeSlider.addEventListener('input', () => applyFontSize(parseInt(fontSizeSlider.value, 10)));
+    resetFontBtn.addEventListener('click', () => applyFontSize(DEFAULT_FONT_SIZE));
+
+    // --- Theme Management (Shared between Main Page & Settings Page) --- //
+    const systemDarkMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+    const getSavedThemeMode = () => {
+        const saved = storage.get('esv-theme');
+        return saved === 'light' || saved === 'dark' ? saved : 'system';
+    };
+
+    const syncThemeUI = () => {
+        const mode = getSavedThemeMode();
+        const systemIsDark = systemDarkMedia ? systemDarkMedia.matches : false;
+        const isDark = mode === 'dark' || (mode === 'system' && systemIsDark);
+
+        document.documentElement.classList.toggle('dark-mode', isDark);
+        if (themeColorMeta) {
+            themeColorMeta.setAttribute('content', isDark ? THEME_COLORS.dark : THEME_COLORS.light);
+        }
+
+        themeSegmentBtns.forEach((btn) => {
+            const active = btn.dataset.themeMode === mode;
+            btn.classList.toggle('active', active);
+            btn.setAttribute('aria-pressed', String(active));
+        });
+
+        if (mode === 'system') {
+            themeStatusText.textContent = `Following system (${isDark ? 'Dark' : 'Light'} active)`;
+        } else if (mode === 'dark') {
+            themeStatusText.textContent = 'Dark mode active';
+        } else {
+            themeStatusText.textContent = 'Light mode active';
+        }
+    };
+
+    const setThemeMode = (mode) => {
+        if (mode === 'light' || mode === 'dark') {
+            storage.set('esv-theme', mode);
+        } else {
+            storage.remove('esv-theme');
+        }
+        syncThemeUI();
+    };
+
+    syncThemeUI();
+
+    if (systemDarkMedia) {
+        systemDarkMedia.addEventListener('change', () => {
+            if (getSavedThemeMode() === 'system') {
+                syncThemeUI();
             }
         });
     }
 
-    // --- Typography --- //
-    const savedSize = parseInt(storage.get('esv-fontSize') || '', 10);
-    let currentFontSize = Number.isFinite(savedSize) ? Math.min(40, Math.max(12, savedSize)) : 18;
-    contentDiv.style.fontSize = `${currentFontSize}px`;
-
-    increaseFontBtn.addEventListener('click', () => {
-        if (currentFontSize < 40) {
-            currentFontSize += 2;
-            contentDiv.style.fontSize = `${currentFontSize}px`;
-            storage.set('esv-fontSize', currentFontSize);
-        }
+    toggleThemeBtn.addEventListener('click', () => {
+        const currentlyDark = document.documentElement.classList.contains('dark-mode');
+        setThemeMode(currentlyDark ? 'light' : 'dark');
     });
 
-    decreaseFontBtn.addEventListener('click', () => {
-        if (currentFontSize > 12) {
-            currentFontSize -= 2;
-            contentDiv.style.fontSize = `${currentFontSize}px`;
-            storage.set('esv-fontSize', currentFontSize);
-        }
+    themeSegmentBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            setThemeMode(btn.dataset.themeMode);
+        });
     });
 
     // --- Screen Wake Lock (Keep Awake) --- //
@@ -163,15 +244,18 @@ document.addEventListener('DOMContentLoaded', () => {
     let wakeLockSentinel = null;
     let keepAwakeEnabled = storage.get('esv-keep-awake') !== 'false';
 
-    const syncWakeLockButton = () => {
+    const syncWakeLockUI = () => {
         if (!supportsWakeLock) {
-            wakeLockBtn.hidden = true;
+            settingsWakeLockToggle.disabled = true;
+            settingsWakeLockToggle.setAttribute('aria-checked', 'false');
+            wakeLockStatusText.textContent = 'Not supported on this browser';
             return;
         }
-        wakeLockBtn.setAttribute('aria-pressed', String(keepAwakeEnabled));
-        const statusText = keepAwakeEnabled ? 'Keep screen awake: On' : 'Keep screen awake: Off';
-        wakeLockBtn.title = statusText;
-        wakeLockBtn.setAttribute('aria-label', statusText);
+
+        settingsWakeLockToggle.setAttribute('aria-checked', String(keepAwakeEnabled));
+        wakeLockStatusText.textContent = keepAwakeEnabled
+            ? 'On — prevents screen from dimming or locking while open'
+            : 'Off — follows device screen timeout';
     };
 
     const requestWakeLock = async () => {
@@ -206,14 +290,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+    syncWakeLockUI();
+
     if (supportsWakeLock) {
-        syncWakeLockButton();
         requestWakeLock();
 
-        wakeLockBtn.addEventListener('click', () => {
+        settingsWakeLockToggle.addEventListener('click', () => {
             keepAwakeEnabled = !keepAwakeEnabled;
             storage.set('esv-keep-awake', keepAwakeEnabled);
-            syncWakeLockButton();
+            syncWakeLockUI();
             if (keepAwakeEnabled) {
                 requestWakeLock();
             } else {
@@ -233,30 +318,48 @@ document.addEventListener('DOMContentLoaded', () => {
                 requestWakeLock();
             }
         }, { passive: true });
-    } else {
-        wakeLockBtn.hidden = true;
     }
 
-    // --- Theme Settings & Listeners --- //
-    const applyTheme = (isDark) => {
-        document.documentElement.classList.toggle('dark-mode', isDark);
-        if (themeColorMeta) {
-            themeColorMeta.setAttribute('content', isDark ? THEME_COLORS.dark : THEME_COLORS.light);
-        }
-    };
+    // --- App Version Reporting & Update Check --- //
+    settingsVersionText.textContent = `v${APP_VERSION}`;
 
-    if (window.matchMedia) {
-        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
-            if (!storage.get('esv-theme')) {
-                applyTheme(event.matches);
+    let isCheckingUpdate = false;
+    checkUpdatesBtn.addEventListener('click', async () => {
+        if (isCheckingUpdate) return;
+        isCheckingUpdate = true;
+        checkUpdatesBtn.disabled = true;
+        updateStatusText.hidden = false;
+        updateStatusText.textContent = 'Checking for updates...';
+
+        try {
+            if ('serviceWorker' in navigator) {
+                const reg = await navigator.serviceWorker.getRegistration();
+                if (reg) await reg.update();
             }
-        });
-    }
 
-    toggleThemeBtn.addEventListener('click', () => {
-        const isDark = !document.documentElement.classList.contains('dark-mode');
-        applyTheme(isDark);
-        storage.set('esv-theme', isDark ? 'dark' : 'light');
+            const res = await fetch('./app.js', { cache: 'reload' });
+            if (res.ok) {
+                const source = await res.text();
+                const match = source.match(/APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
+                if (match && match[1] !== APP_VERSION) {
+                    updateStatusText.textContent = `Updating to v${match[1]}...`;
+                    if ('caches' in window) {
+                        const keys = await caches.keys();
+                        await Promise.all(
+                            keys.filter((k) => k.startsWith('esv-shell-')).map((k) => caches.delete(k))
+                        );
+                    }
+                    window.location.reload();
+                    return;
+                }
+            }
+            updateStatusText.textContent = 'Up to date';
+        } catch {
+            updateStatusText.textContent = 'Could not check for updates while offline';
+        } finally {
+            checkUpdatesBtn.disabled = false;
+            isCheckingUpdate = false;
+        }
     });
 
     // --- Two-Column Accordion Menu (Built Once with Event Delegation) --- //
@@ -373,6 +476,55 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     });
 
+    if ('scrollRestoration' in window.history) {
+        window.history.scrollRestoration = 'manual';
+    }
+
+    // --- View Switching (Reader <-> Settings Page) --- //
+    const showSettingsView = () => {
+        setMenuOpen(false);
+        readerView.hidden = true;
+        settingsView.hidden = false;
+        updateDocumentTitle();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+    };
+
+    const showReaderView = (restoreScroll = false) => {
+        settingsView.hidden = true;
+        readerView.hidden = false;
+        updateDocumentTitle();
+        if (restoreScroll) {
+            const targetY = savedReaderScrollY;
+            window.scrollTo({ top: targetY, behavior: 'instant' });
+            requestAnimationFrame(() => {
+                window.scrollTo({ top: targetY, behavior: 'instant' });
+            });
+        }
+    };
+
+    openSettingsBtn.addEventListener('click', () => {
+        savedReaderScrollY = window.scrollY;
+        const url = new URL(window.location);
+        url.searchParams.set('settings', '1');
+        window.history.pushState({ view: 'settings' }, '', url);
+        openedSettingsViaPush = true;
+        showSettingsView();
+    });
+
+    const closeSettingsPage = () => {
+        if (openedSettingsViaPush) {
+            openedSettingsViaPush = false;
+            window.history.back();
+            return;
+        }
+        const url = new URL(window.location);
+        url.searchParams.delete('settings');
+        window.history.replaceState({}, '', url);
+        showReaderView(true);
+    };
+
+    settingsBackBtn.addEventListener('click', closeSettingsPage);
+
     // --- Navigation & Query Parsing --- //
     const parseQueryToState = (query) => {
         const normalized = String(query || '').trim().replace(/\s+/g, ' ');
@@ -439,7 +591,7 @@ document.addEventListener('DOMContentLoaded', () => {
             currentBook = parsedInfo.book;
             currentChapter = parsedInfo.chapter;
             navToggleText.textContent = `${currentBook} ${currentChapter}`;
-            document.title = `${currentBook} ${currentChapter} – ESV Bible`;
+            updateDocumentTitle();
         }
 
         fullChapterContainer.hidden = !(parsedInfo && parsedInfo.isPartial);
@@ -486,6 +638,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const navigateTo = (query) => {
         const url = new URL(window.location);
+        url.searchParams.delete('settings');
         url.searchParams.set('q', query);
         window.history.pushState({}, '', url);
         fetchESV(query, { scrollToTop: true });
@@ -499,16 +652,23 @@ document.addEventListener('DOMContentLoaded', () => {
     nextBtn.addEventListener('click', goToNextChapter);
 
     document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && navMenu.classList.contains('active')) {
-            setMenuOpen(false);
-            navToggle.focus();
+        if (e.key === 'Escape') {
+            if (isSettingsOpen()) {
+                closeSettingsPage();
+                openSettingsBtn.focus();
+                return;
+            }
+            if (navMenu.classList.contains('active')) {
+                setMenuOpen(false);
+                navToggle.focus();
+            }
             return;
         }
 
+        if (isSettingsOpen() || navMenu.classList.contains('active')) return;
         if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
         const tag = document.activeElement ? document.activeElement.tagName : '';
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-        if (navMenu.classList.contains('active')) return;
 
         if (e.key === 'ArrowLeft' && !prevBtn.disabled) {
             goToPrevChapter();
@@ -519,13 +679,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
     window.addEventListener('popstate', () => {
         const urlParams = new URLSearchParams(window.location.search);
+        const wantsSettings = urlParams.get('settings') === '1';
         const query = urlParams.get('q') || storage.get('esv-last-passage') || 'John 1';
-        fetchESV(query, { scrollToTop: false });
+
+        if (wantsSettings) {
+            showSettingsView();
+        } else {
+            openedSettingsViaPush = false;
+            const samePassage = lastLoadedQuery === query;
+            showReaderView(samePassage);
+            if (!samePassage) {
+                fetchESV(query, { scrollToTop: false });
+            }
+        }
     });
 
     // --- Passage Rendering & Footnote Links --- //
     const enhancePassageLinks = () => {
-        // Clean raw XML markup out of ESV footnote title attributes for readable hover tooltips
         contentDiv.querySelectorAll('a.fn[title]').forEach((anchor) => {
             const rawTitle = anchor.getAttribute('title') || '';
             const tmp = document.createElement('div');
@@ -538,7 +708,6 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
 
-        // Ensure copyright link uses HTTPS and opens safely in a new tab
         contentDiv.querySelectorAll('a.copyright').forEach((anchor) => {
             anchor.setAttribute('href', 'https://www.esv.org');
             anchor.setAttribute('target', '_blank');
@@ -571,6 +740,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (Array.isArray(data.passages) && data.passages.length > 0) {
             contentDiv.innerHTML = data.passages.join('<br>');
             enhancePassageLinks();
+            lastLoadedQuery = originalQuery;
             storage.set('esv-last-passage', originalQuery);
         } else {
             const p = document.createElement('p');
@@ -579,7 +749,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         contentDiv.style.opacity = '1';
-        if (scrollToTop) {
+        if (scrollToTop && !isSettingsOpen()) {
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
     };
@@ -688,7 +858,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // --- Initial Passage Load --- //
+    // --- Initial Load --- //
     const urlParams = new URLSearchParams(window.location.search);
     const urlQuery = urlParams.get('q');
     const savedQuery = storage.get('esv-last-passage');
@@ -698,6 +868,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const url = new URL(window.location);
         url.searchParams.set('q', savedQuery);
         window.history.replaceState({}, '', url);
+    }
+
+    if (urlParams.get('settings') === '1') {
+        showSettingsView();
     }
 
     fetchESV(initialQuery, { scrollToTop: false });

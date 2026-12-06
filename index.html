@@ -31,33 +31,113 @@
     </script>
 </head>
 <body>
-    <div class="settings-bar">
-        <button id="app-version" type="button" class="version-badge" title="App version – tap to check for updates" aria-label="App version v2.0.0, tap to check for updates">v2.0.0</button>
-        <button id="toggle-wake-lock" type="button" aria-pressed="true" title="Keep screen awake: On">Awake</button>
-        <button id="toggle-theme" type="button" title="Toggle Theme" aria-label="Toggle dark mode">🌓</button>
-        <button id="decrease-font" type="button" title="Decrease Font" aria-label="Decrease font size">A-</button>
-        <button id="increase-font" type="button" title="Increase Font" aria-label="Increase font size">A+</button>
-    </div>
-
-    <nav class="nav-container" aria-label="Passage navigation">
-        <button id="prev-btn" type="button" class="nav-btn" title="Previous Chapter" aria-label="Previous chapter">&lsaquo;</button>
-
-        <div class="nav-menu-container">
-            <button id="nav-toggle" type="button" class="nav-btn" aria-expanded="false" aria-controls="nav-menu">
-                <span id="nav-toggle-text">John 1</span>
-                <small aria-hidden="true">&#9662;</small>
+    <div id="reader-view" class="view-container">
+        <div class="settings-bar">
+            <button id="toggle-theme" type="button" title="Toggle Theme" aria-label="Toggle dark mode">🌓</button>
+            <button id="decrease-font" type="button" title="Decrease Font" aria-label="Decrease font size">A-</button>
+            <button id="increase-font" type="button" title="Increase Font" aria-label="Increase font size">A+</button>
+            <button id="open-settings" type="button" title="Settings" aria-label="Open settings">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
             </button>
-            <div id="nav-menu" class="nav-menu" role="region" aria-label="Select book and chapter"></div>
         </div>
 
-        <button id="next-btn" type="button" class="nav-btn" title="Next Chapter" aria-label="Next chapter">&rsaquo;</button>
-    </nav>
+        <nav class="nav-container" aria-label="Passage navigation">
+            <button id="prev-btn" type="button" class="nav-btn" title="Previous Chapter" aria-label="Previous chapter">&lsaquo;</button>
 
-    <div id="full-chapter-container" hidden>
-        <button id="full-chapter-btn" type="button">Read Full Chapter instead</button>
+            <div class="nav-menu-container">
+                <button id="nav-toggle" type="button" class="nav-btn" aria-expanded="false" aria-controls="nav-menu">
+                    <span id="nav-toggle-text">John 1</span>
+                    <small aria-hidden="true">&#9662;</small>
+                </button>
+                <div id="nav-menu" class="nav-menu" role="region" aria-label="Select book and chapter"></div>
+            </div>
+
+            <button id="next-btn" type="button" class="nav-btn" title="Next Chapter" aria-label="Next chapter">&rsaquo;</button>
+        </nav>
+
+        <div id="full-chapter-container" hidden>
+            <button id="full-chapter-btn" type="button">Read Full Chapter instead</button>
+        </div>
+
+        <main id="content" aria-live="polite">Loading passage...</main>
     </div>
 
-    <main id="content" aria-live="polite">Loading passage...</main>
+    <section id="settings-view" class="settings-page" aria-labelledby="settings-heading" hidden>
+        <header class="settings-page-header">
+            <button id="settings-back-btn" type="button" class="nav-btn">&lsaquo; Back</button>
+            <h1 id="settings-heading">Settings</h1>
+        </header>
+
+        <div class="settings-page-body">
+            <!-- Appearance -->
+            <div class="settings-card">
+                <div class="settings-row-header">
+                    <div>
+                        <div class="settings-title">Appearance</div>
+                        <div id="theme-status-text" class="settings-subtext">Following system preference</div>
+                    </div>
+                </div>
+                <div class="segmented-control" role="group" aria-label="Theme preference">
+                    <button type="button" class="segment-btn" data-theme-mode="system">System</button>
+                    <button type="button" class="segment-btn" data-theme-mode="light">Light</button>
+                    <button type="button" class="segment-btn" data-theme-mode="dark">Dark</button>
+                </div>
+            </div>
+
+            <!-- Typography -->
+            <div class="settings-card">
+                <div class="settings-row-header">
+                    <div>
+                        <div class="settings-title">Text Size</div>
+                        <div class="settings-subtext">Adjust reading font size (12px – 40px)</div>
+                    </div>
+                    <div class="font-readout-group">
+                        <span id="font-size-value" class="font-size-badge">18px</span>
+                        <button id="reset-font-btn" type="button" class="text-link-btn">Reset</button>
+                    </div>
+                </div>
+                <div class="font-controls-row">
+                    <button id="settings-decrease-font" type="button" class="nav-btn" aria-label="Decrease font size">A-</button>
+                    <input id="font-size-slider" type="range" min="12" max="40" step="2" value="18" aria-label="Font size in pixels">
+                    <button id="settings-increase-font" type="button" class="nav-btn" aria-label="Increase font size">A+</button>
+                </div>
+                <div id="font-preview" class="font-preview">
+                    <b class="chapter-num">1</b>In the beginning was the Word, and the Word was with God, and the Word was God.
+                </div>
+            </div>
+
+            <!-- Screen Wake Lock -->
+            <div class="settings-card">
+                <div class="settings-row-inline">
+                    <div>
+                        <div class="settings-title">Keep Screen Awake</div>
+                        <div id="wake-lock-status-text" class="settings-subtext">Prevents screen from dimming or locking while open</div>
+                    </div>
+                    <button id="settings-wake-lock-toggle" type="button" role="switch" aria-checked="true" aria-label="Keep screen awake" class="toggle-switch">
+                        <span class="toggle-knob"></span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- About & Version -->
+            <div class="settings-card">
+                <div class="settings-row-inline">
+                    <div>
+                        <div class="settings-title">App Version</div>
+                        <div class="settings-subtext">
+                            <code id="settings-version-text" class="version-code">v2.2026.1206.2244</code>
+                            <span>(UTC)</span>
+                        </div>
+                        <div id="update-status-text" class="settings-subtext update-status" hidden></div>
+                    </div>
+                    <button id="check-updates-btn" type="button" class="secondary-btn">Check for Updates</button>
+                </div>
+            </div>
+        </div>
+    </section>
 
     <div id="install-banner" role="region" aria-label="Install app">
         <button id="close-banner-btn" type="button" aria-label="Dismiss install prompt">&times;</button>
